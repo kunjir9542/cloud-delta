@@ -2,7 +2,14 @@ from cloud_delta.models import Status
 from cloud_delta.schemas import s3_schema
 
 
+
+
 def check_compliance_recursion(actual, expected) -> Status:
+    """Recursively compare configuration values using depth-first traversal.
+
+    Propagate unknown results while continuing to evaluate remaining
+    properties. Return immediately upon detecting a confirmed discrepancy.
+    """
     is_unknown = False
 
     # Base Case. Check for equality
@@ -17,9 +24,6 @@ def check_compliance_recursion(actual, expected) -> Status:
             # More properties expected than what is actually given
             if len(expected) > len(actual):
                 return Status.OUT_OF_COMPLIANCE
-            # No properties expected and actual has no properties
-            if len(expected) == 0:
-                return Status.COMPLIANCE
 
             # Assuming positional prefix matching from requests
             for i in range(len(expected)):
@@ -52,4 +56,26 @@ def check_compliance_recursion(actual, expected) -> Status:
 def is_compliant(
     actual: s3_schema.S3BucketConfigs, expected: s3_schema.S3BucketConfigs
 ) -> Status:
+    """Evaluates an S3 bucket configuration against an expected baseline.
+
+    Recursively compares nested dictionaries and lists, evaluating only
+    properties specified in the expected configuration. Additional properties
+    in the actual configuration are ignored. Lists are compared positionally,
+    with additional trailing elements in the actual list permitted.
+
+    Assumes both configurations have been validated before comparison.
+    An empty baseline is considered compliant.
+
+    Args:
+        actual: The observed S3 bucket configuration.
+        expected: The user-defined configuration baseline.
+
+    Returns:
+        Status.COMPLIANCE if all expected properties match.
+        Status.OUT_OF_COMPLIANCE if any confirmed discrepancy exists.
+        Status.UNKNOWN if required properties are unavailable and no
+        confirmed discrepancies exist.
+
+        Confirmed discrepancies take precedence over unknown results.
+    """
     return check_compliance_recursion(actual, expected)
