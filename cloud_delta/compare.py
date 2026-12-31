@@ -2,8 +2,6 @@ from cloud_delta.models import Status
 from cloud_delta.schemas import s3_schema
 
 
-
-
 def check_compliance_recursion(actual, expected) -> Status:
     """Recursively compare configuration values using depth-first traversal.
 
